@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StudyCC">
+<title>Study Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- ═══════════════════════════ FIREBASE ═══════════════════════════
+  SETUP INSTRUCTIONS (one-time, 5 minutes):
+  1. Go to https://console.firebase.google.com
+  2. Click "Add project" → name it "StudyCC" → continue
+  3. Disable Google Analytics → Create project
+  4. Click "Firestore Database" → Create database → Start in test mode → Next → Enable
+  5. Click the gear icon → Project settings → scroll to "Your apps"
+  6. Click </> (Web app) → nickname "StudyCC" → Register app
+  7. Copy the firebaseConfig values below and replace the placeholders
+  8. Done! Your data syncs across all devices forever.
+══════════════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, enableIndexedDbPersistence }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ▼▼▼ PASTE YOUR FIREBASE CONFIG HERE ▼▼▼
+const firebaseConfig = {
+  apiKey:            "AIzaSyARSOhsrPR2aWdNGs0V2d5JvNLHpbWULtE",
+  authDomain:        "studycc-92ad0.firebaseapp.com",
+  projectId:         "studycc-92ad0",
+  storageBucket:     "studycc-92ad0.firebasestorage.app",
+  messagingSenderId: "378487372254",
+  appId:             "1:378487372254:web:a665da8b3b4b943843854f"
+};
+// ▲▲▲ END OF CONFIG ▲▲▲
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+// Enable offline persistence so it works with NO internet
+enableIndexedDbPersistence(db).catch(() => {});
+
+const DOC_REF = doc(db, "studycc", "progress");
+
+// Expose to global scope for the rest of the app
+window._firebase = {
+  async load() {
+    try {
+      const snap = await getDoc(DOC_REF);
+      return snap.exists() ? snap.data().state || {} : {};
+    } catch(e) { return {}; }
+  },
+  async save(state) {
+    try {
+      await setDoc(DOC_REF, { state, updatedAt: Date.now() }, { merge: true });
+    } catch(e) {}
+  },
+  listen(callback) {
+    return onSnapshot(DOC_REF, snap => {
+      if (snap.exists()) callback(snap.data().state || {});
+    });
+  }
+};
+
+window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+:root{--bg:#0a0a0f;--s1:#111118;--s2:#18181f;--s3:#1e1e28;--b1:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);--tx:#f0eff8;--mu:#8885a0;--mu2:#555268;--ph:#5b8af5;--ch:#a78bfa;--ma:#34d399;--bi:#fb923c;--go:#f5c842;--r:14px;--rs:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;line-height:1.6;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom);}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0.45;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");}
+.blob{position:fixed;border-radius:50%;filter:blur(130px);opacity:0.07;pointer-events:none;z-index:0;}
+.b1{width:500px;height:500px;background:var(--ph);top:-180px;left:-180px;}
+.b2{width:450px;height:450px;background:var(--ch);bottom:-130px;right:-130px;}
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:0 18px 80px;}
+
+/* ── LOADING ── */
+#boot{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity 0.4s;}
+#boot.gone{opacity:0;pointer-events:none;}
+.sp{width:28px;height:28px;border:2px solid var(--b2);border-top-color:var(--go);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bt{font-family:'Syne',sans-serif;font-size:13px;color:var(--mu);}
+
+/* ── HEADER ── */
+header{padding:36px 0 26px;border-bottom:.5px solid var(--b1);margin-bottom:22px;}
+.htop{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+.ey{font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--go);background:rgba(245,200,66,.1);border:.5px solid rgba(245,200,66,.22);padding:3px 11px;border-radius:20px;display:inline-block;margin-bottom:10px;}
+h1{font-family:'Syne',sans-serif;font-size:clamp(24px,5vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;}
+h1 em{color:var(--go);font-style:normal;}
+.sub{font-size:13px;color:var(--mu);margin-top:5px;font-weight:300;}
+
+/* ── SYNC BADGE ── */
+.sb{display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 13px;border-radius:20px;font-weight:500;border:.5px solid;transition:all .4s;}
+.sb.ok  {background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.28);color:var(--ma);}
+.sb.off {background:rgba(251,146,60,.1);border-color:rgba(251,146,60,.3);color:var(--bi);}
+.sb.ing {background:rgba(245,200,66,.1);border-color:rgba(245,200,66,.28);color:var(--go);}
+.sd{width:6px;height:6px;border-radius:50%;flex-shrink:0;animation:pu 2s infinite;}
+@keyframes pu{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.4)}}
+.ssub{font-size:10px;color:var(--mu2);text-align:right;margin-top:3px;}
+
+/* ── OFFLINE BANNER ── */
+.ob{background:rgba(251,146,60,.08);border:.5px solid rgba(251,146,60,.25);border-radius:var(--rs);padding:10px 14px;margin-bottom:14px;font-size:12px;color:rgba(251,146,60,.9);display:none;align-items:center;gap:8px;line-height:1.5;}
+.ob.show{display:flex;}
+
+/* ── SETUP BANNER ── */
+.setup-banner{background:rgba(91,138,245,.08);border:.5px solid rgba(91,138,245,.3);border-radius:var(--r);padding:16px 20px;margin-bottom:20px;display:none;}
+.setup-banner.show{display:block;}
+.setup-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--ph);margin-bottom:8px;}
+.setup-steps{font-size:12px;color:var(--mu);line-height:2;list-style:none;}
+.setup-steps li::before{content:'→ ';color:var(--ph);}
+.setup-steps a{color:var(--ph);text-decoration:none;}
+
+/* ── CLOCK ── */
+.cc{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:16px 20px;display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+.cl{flex:1;min-width:160px;}
+.cday{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;line-height:1;}
+.cdate{font-size:12px;color:var(--mu);margin-top:3px;}
+.ctime{font-family:'Syne',sans-serif;font-size:32px;font-weight:700;color:var(--go);letter-spacing:-.02em;flex-shrink:0;}
+.tbadge{padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:5px;}
+.tdot{width:6px;height:6px;border-radius:50%;}
+.cbtn{padding:8px 15px;border-radius:20px;border:.5px solid var(--b2);background:var(--s2);color:var(--tx);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .18s;white-space:nowrap;margin-left:auto;}
+.cbtn:hover{border-color:var(--go);color:var(--go);}
+
+/* ── STATS ── */
+.sr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:22px;}
+.sc{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:13px 14px;transition:border-color .2s;}
+.sc:hover{border-color:var(--b2);}
+.sl{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);font-weight:500;margin-bottom:4px;}
+.sn{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;line-height:1;}
+.ss{font-size:10px;color:var(--mu);margin-top:2px;}
+.sbar{height:3px;background:var(--s3);border-radius:2px;margin-top:8px;}
+.sbf{height:3px;border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:3px;background:var(--s1);border:.5px solid var(--b1);border-radius:12px;padding:3px;margin-bottom:20px;flex-wrap:wrap;}
+.tab{flex:1;min-width:80px;padding:8px 10px;border-radius:8px;border:none;background:transparent;color:var(--mu);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;text-align:center;}
+.tab.on{background:var(--s3);color:var(--tx);border:.5px solid var(--b2);}
+.tab:hover:not(.on){color:var(--tx);}
+.pane{display:none;}.pane.on{display:block;animation:fu .22s ease;}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CHAPTERS ── */
+.ss-sec{margin-bottom:26px;}
+.ss-hd{display:flex;align-items:center;gap:11px;margin-bottom:12px;padding-bottom:10px;border-bottom:.5px solid var(--b1);}
+.ss-ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.ss-tw{flex:1;}
+.ss-tt{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.ss-mt{font-size:11px;color:var(--mu);margin-top:1px;}
+.ss-pg{font-size:12px;font-weight:500;}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;}
+.ci{display:flex;align-items:center;gap:10px;background:var(--s1);border:.5px solid var(--b1);border-radius:var(--rs);padding:9px 12px;cursor:pointer;transition:all .15s;user-select:none;-webkit-user-select:none;}
+.ci:active{transform:scale(.97);}
+.ci.done{opacity:.5;}
+.ci.done .cn{text-decoration:line-through;color:var(--mu2);}
+.ck{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--mu2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.ci.done .ck{border-color:transparent;}
+.cnum{font-size:10px;color:var(--mu);font-weight:500;min-width:22px;}
+.cn{font-size:12px;flex:1;}
+
+/* ── XYLEM ── */
+.xi{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:13px 16px;margin-bottom:16px;font-size:13px;color:var(--mu);line-height:1.7;}
+.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:7px;}
+.xc{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:13px 14px;transition:border-color .18s;}
+.xct{font-family:'Syne',sans-serif;font-size:12px;font-weight:600;margin-bottom:2px;}
+.xcs{font-size:11px;color:var(--mu);margin-bottom:8px;}
+.xd{display:flex;gap:5px;flex-wrap:wrap;}
+.xb{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--b2);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;transition:all .15s;flex-shrink:0;}
+.xb .xn{font-size:12px;font-weight:700;color:var(--mu);line-height:1;}
+.xb .xl{font-size:8px;color:var(--mu2);line-height:1;}
+.xb.done{border-color:transparent;}
+.xb.done .xn{color:#fff;}
+.xb:active{transform:scale(.9);}
+.xpb{height:3px;background:var(--s3);border-radius:2px;margin-top:8px;}
+.xpf{height:3px;border-radius:2px;transition:width .4s;}
+
+/* ── SCHEDULE ── */
+.sw{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;}
+.swb{padding:7px 13px;border-radius:20px;border:.5px solid var(--b2);background:transparent;color:var(--mu);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .18s;}
+.swb.on{background:var(--s3);color:var(--tx);}
+.swb.td{border-color:var(--go);color:var(--go);}
+.swb.td.on{background:rgba(245,200,66,.08);}
+.tp{font-size:9px;background:var(--go);color:#000;border-radius:8px;padding:1px 5px;font-weight:700;margin-left:4px;vertical-align:middle;}
+.scard{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);overflow:hidden;}
+.shd{padding:13px 18px;border-bottom:.5px solid var(--b1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+.stt{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.shr{font-size:11px;color:var(--mu);background:var(--s2);padding:3px 9px;border-radius:12px;border:.5px solid var(--b1);}
+.sno{padding:10px 18px;background:rgba(245,200,66,.07);border-bottom:.5px solid rgba(245,200,66,.13);font-size:12px;color:rgba(245,200,66,.85);line-height:1.6;}
+.sr2{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:.5px solid var(--b1);transition:background .15s;}
+.sr2:last-child{border-bottom:none;}
+.sr2.now{background:rgba(245,200,66,.04);border-left:2px solid var(--go);}
+.stm{font-size:10px;color:var(--mu);min-width:120px;font-weight:500;flex-shrink:0;}
+.sdt{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.stk{font-size:12px;flex:1;}
+.ntag{font-size:10px;color:var(--go);font-weight:700;margin-left:5px;}
+.schp{font-size:9px;font-weight:600;padding:2px 8px;border-radius:10px;letter-spacing:.04em;flex-shrink:0;}
+
+/* ── LONG TERM ── */
+.ph{margin-bottom:28px;}
+.pht{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:9px;}
+.phn{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.mr{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+@media(max-width:520px){.mr{grid-template-columns:1fr;}}
+.mc{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);overflow:hidden;}
+.mhd{padding:10px 14px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;border-bottom:.5px solid var(--b1);display:flex;justify-content:space-between;align-items:center;}
+.mi{padding:5px 0;}
+.mrow{display:flex;gap:8px;padding:6px 14px;align-items:flex-start;}
+.mdot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.msub{font-size:10px;font-weight:600;min-width:44px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;}
+.mch{font-size:11px;color:var(--tx);}
+
+/* ── BIO ── */
+.bc{background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;}
+.bct{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:4px;}
+.bcs{font-size:12px;color:var(--mu);margin-bottom:10px;}
+.bl{display:flex;flex-direction:column;gap:5px;}
+.br{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--s2);border-radius:var(--rs);border:.5px solid var(--b1);cursor:pointer;transition:all .15s;}
+.br:active{transform:scale(.98);}
+.br.done{opacity:.5;}
+.br.done .bn{text-decoration:line-through;color:var(--mu2);}
+.bck{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--mu2);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.br.done .bck{border-color:transparent;background:var(--bi);}
+.bn{font-size:12px;flex:1;}
+.byt{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(251,146,60,.12);color:var(--bi);border:.5px solid rgba(251,146,60,.25);font-weight:500;text-decoration:none;flex-shrink:0;}
+
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="boot">
+  <div class="sp"></div>
+  <div class="bt" id="bt-txt">Starting up...</div>
+</div>
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="htop">
+    <div>
+      <div class="ey">Class 12 · NCERT · Xylem Academy</div>
+      <h1>Study <em>Command</em><br>Centre</h1>
+      <p class="sub">Physics · Chemistry · Mathematics · Biology</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px;">
+      <div class="sb ok" id="sb">
+        <div class="sd" id="sd" style="background:var(--ma)"></div>
+        <span id="st">Synced</span>
+      </div>
+      <div class="ssub" id="ssub">All devices up to date</div>
+    </div>
+  </div>
+</header>
+
+<!-- SETUP BANNER (shown until Firebase is configured) -->
+<div class="setup-banner" id="setup-banner">
+  <div class="setup-title">⚙️ One-time Firebase Setup Required</div>
+  <ul class="setup-steps">
+    <li>Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> and create a free project</li>
+    <li>Enable <strong>Firestore Database</strong> → Start in test mode</li>
+    <li>Go to Project Settings → Your apps → Add Web app</li>
+    <li>Copy your firebaseConfig and paste it into this HTML file (look for the PASTE comment)</li>
+    <li>Host on <a href="https://pages.github.com" target="_blank">GitHub Pages</a> (free) and open from phone</li>
+  </ul>
+</div>
+
+<!-- OFFLINE BANNER -->
+<div class="ob" id="ob">
+  📵 <div><strong>Offline.</strong> Your progress is saved on this device and will sync when internet is back.</div>
+</div>
+
+<!-- CLOCK -->
+<div class="cc">
+  <div class="cl">
+    <div class="cday" id="cday">—</div>
+    <div class="cdate" id="cdate">—</div>
+  </div>
+  <div class="ctime" id="ctime">00:00:00</div>
+  <div id="cbadge"></div>
+  <button class="cbtn" onclick="goToday()">Today →</button>
+</div>
+
+<!-- STATS -->
+<div class="sr" id="sr"></div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on"  onclick="sw('chapters')">Chapters</button>
+  <button class="tab"     onclick="sw('xylem')">Xylem</button>
+  <button class="tab"     onclick="sw('biology')">Biology</button>
+  <button class="tab"     onclick="sw('schedule')">Schedule</button>
+  <button class="tab"     onclick="sw('longterm')">Plan</button>
+</div>
+
+<div id="p-chapters" class="pane on"></div>
+<div id="p-xylem"    class="pane"></div>
+<div id="p-biology"  class="pane"></div>
+<div id="p-schedule" class="pane"></div>
+<div id="p-longterm" class="pane"></div>
+
+</div><!-- .wrap -->
+
+<script>
+/* ══════════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════════ */
+const SUBJ=[
+  {id:'phys',name:'Physics',icon:'⚡',color:'#5b8af5',dim:'rgba(91,138,245,0.12)',
+   chs:['Electric Charges and Fields','Electrostatic Potential and Capacitance','Current Electricity','Moving Charges and Magnetism','Magnetism and Matter','Electromagnetic Induction','Alternating Current','Electromagnetic Waves','Ray Optics and Optical Instruments','Wave Optics','Dual Nature of Radiation and Matter','Atoms','Nuclei','Semiconductor Electronics']},
+  {id:'chem',name:'Chemistry',icon:'🧪',color:'#a78bfa',dim:'rgba(167,139,250,0.12)',
+   chs:['The Solid State','Solutions','Electrochemistry','Chemical Kinetics','Surface Chemistry','General Principles of Isolation of Elements','The p-Block Elements','The d- and f-Block Elements','Coordination Compounds','Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes, Ketones and Carboxylic Acids','Amines','Biomolecules']},
+  {id:'math',name:'Mathematics',icon:'∑',color:'#34d399',dim:'rgba(52,211,153,0.12)',
+   chs:['Relations and Functions','Inverse Trigonometric Functions','Matrices','Determinants','Continuity and Differentiability','Application of Derivatives','Integrals','Application of Integrals','Differential Equations','Vector Algebra','Three Dimensional Geometry','Linear Programming','Probability']}
+];
+const BIO=['Reproduction in Organisms','Sexual Reproduction in Flowering Plants','Human Reproduction','Reproductive Health','Principles of Inheritance and Variation','Molecular Basis of Inheritance','Evolution','Human Health and Disease','Strategies for Enhancement in Food Production','Microbes in Human Welfare','Biotechnology: Principles and Processes','Biotechnology and its Applications','Organisms and Populations','Ecosystem','Biodiversity and Conservation','Environmental Issues'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+/* ══════════════════════════════════════════════════════
+   STATE & SYNC
+══════════════════════════════════════════════════════ */
+let ST={};
+let fbReady=false;
+let saveT=null;
+const LS='scc_v5';
+
+function rl(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}}
+function wl(d){localStorage.setItem(LS,JSON.stringify(d))}
+
+function setSB(mode,msg,sub){
+  const el=document.getElementById('sb'),
+        sd=document.getElementById('sd'),
+        st=document.getElementById('st'),
+        ss=document.getElementById('ssub');
+  el.className='sb '+mode;
+  st.textContent=msg;
+  if(sub!==undefined)ss.textContent=sub;
+  const c={ok:'var(--ma)',off:'var(--bi)',ing:'var(--go)'};
+  sd.style.background=c[mode]||'var(--ma)';
+}
+
+async function init(){
+  // Load from localStorage first — instant
+  ST=rl();
+  document.getElementById('bt-txt').textContent='Loading your progress...';
+
+  // Wait for Firebase to be ready
+  await new Promise(res=>{
+    if(window._firebase){res();}
+    else{window.addEventListener('firebase-ready',res,{once:true});}
+    setTimeout(res,5000); // timeout fallback
+  });
+
+  if(window._firebase){
+    fbReady=true;
+    try{
+      document.getElementById('bt-txt').textContent='Syncing from cloud...';
+      const cloud=await window._firebase.load();
+      if(Object.keys(cloud).length>0){ST=cloud;wl(ST);}
+      setSB('ok','Synced','All devices up to date');
+      document.getElementById('ob').classList.remove('show');
+
+      // Live listener — updates when another device changes something
+      window._firebase.listen(fresh=>{
+        if(JSON.stringify(fresh)!==JSON.stringify(ST)){
+          ST=fresh;wl(ST);renderAll();
+          setSB('ok','Updated ↓','Synced from another device');
+          setTimeout(()=>setSB('ok','Synced','All devices up to date'),2500);
+        }
+      });
+    }catch(e){
+      setSB('off','Offline','Using saved data');
+      document.getElementById('ob').classList.add('show');
+    }
+  } else {
+    // Firebase not configured yet — show setup banner
+    document.getElementById('setup-banner').classList.add('show');
+    setSB('off','Not connected','Configure Firebase to sync');
+  }
+
+  document.getElementById('boot').classList.add('gone');
+  renderAll();
+}
+
+function save(){
+  wl(ST);
+  renderStats();
+  clearTimeout(saveT);
+  setSB('ing','Saving...','');
+  saveT=setTimeout(async()=>{
+    if(fbReady && window._firebase){
+      try{
+        await window._firebase.save(ST);
+        setSB('ok','Saved ✓','All devices synced');
+      }catch(e){
+        setSB('off','Saved locally','Will sync when online');
+        document.getElementById('ob').classList.add('show');
+      }
+    } else {
+      setSB('off','Saved offline','Configure Firebase to sync across devices');
+    }
+  },600);
+}
+
+window.addEventListener('online',async()=>{
+  if(fbReady&&window._firebase){
+    setSB('ing','Reconnecting...','');
+    try{await window._firebase.save(ST);setSB('ok','Synced','Back online');}catch(e){}
+    document.getElementById('ob').classList.remove('show');
+  }
+});
+window.addEventListener('offline',()=>{
+  setSB('off','Offline','Changes saved locally');
+  document.getElementById('ob').classList.add('show');
+});
+
+/* ══════════════════════════════════════════════════════
+   KEY HELPERS
+══════════════════════════════════════════════════════ */
+const CK=(s,i)=>`c_${s}_${i}`;
+const XK=(s,c,x)=>`x_${s}_${c}_${x}`;
+const BK=(i)=>`b_${i}`;
+
+/* ══════════════════════════════════════════════════════
+   CLOCK
+══════════════════════════════════════════════════════ */
+const BI={
+  weekday:{color:'#5b8af5',label:'School Day',bg:'rgba(91,138,245,0.12)',br:'rgba(91,138,245,0.3)'},
+  friday: {color:'#34d399',label:'Free Day',  bg:'rgba(52,211,153,0.1)', br:'rgba(52,211,153,0.3)'},
+  weekend:{color:'#fb923c',label:'Weekend',   bg:'rgba(251,146,60,0.1)', br:'rgba(251,146,60,0.3)'}
+};
+function dt(d){return d>=1&&d<=4?'weekday':d===5?'friday':'weekend';}
+function tick(){
+  const n=new Date(),d=n.getDay(),p=v=>String(v).padStart(2,'0');
+  document.getElementById('cday').textContent=DAYS[d];
+  document.getElementById('cdate').textContent=`${n.getDate()} ${MONS[n.getMonth()]} ${n.getFullYear()}`;
+  document.getElementById('ctime').textContent=`${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+  const b=BI[dt(d)];
+  document.getElementById('cbadge').innerHTML=`<span class="tbadge" style="background:${b.bg};border:.5px solid ${b.br};color:${b.color}"><span class="tdot" style="background:${b.color}"></span>${b.label}</span>`;
+}
+setInterval(tick,1000);tick();
+function goToday(){sw('schedule');setS(dt(new Date().getDay()));}
+
+/* ══════════════════════════════════════════════════════
+   STATS
+══════════════════════════════════════════════════════ */
+function sd2(id){const s=SUBJ.find(x=>x.id===id);return s.chs.filter((_,i)=>ST[CK(id,i)]).length;}
+function sp(id){const s=SUBJ.find(x=>x.id===id);return Math.round(sd2(id)/s.chs.length*100);}
+function bd(){return BIO.filter((_,i)=>ST[BK(i)]).length;}
+function bp(){return Math.round(bd()/BIO.length*100);}
+function renderStats(){
+  let tC=BIO.length,dC=bd(),tX=0,dX=0;
+  SUBJ.forEach(s=>{tC+=s.chs.length;dC+=sd2(s.id);s.chs.forEach((_,ci)=>{for(let x=0;x<7;x++){tX++;if(ST[XK(s.id,ci,x)])dX++;}});});
+  const op=Math.round(dC/tC*100)||0,xp=Math.round(dX/tX*100)||0;
+  document.getElementById('sr').innerHTML=[
+    {l:'Overall',n:op+'%',s:`${dC}/${tC} ch`,b:op,c:'#f5c842'},
+    {l:'Physics',n:sp('phys')+'%',s:`${sd2('phys')}/14`,b:sp('phys'),c:'#5b8af5'},
+    {l:'Chemistry',n:sp('chem')+'%',s:`${sd2('chem')}/14`,b:sp('chem'),c:'#a78bfa'},
+    {l:'Maths',n:sp('math')+'%',s:`${sd2('math')}/13`,b:sp('math'),c:'#34d399'},
+    {l:'Biology',n:bp()+'%',s:`${bd()}/16`,b:bp(),c:'#fb923c'},
+    {l:'Xylem',n:xp+'%',s:`${dX}/${tX}`,b:xp,c:'#f5c842'},
+  ].map(c=>`<div class="sc"><div class="sl">${c.l}</div><div class="sn" style="color:${c.c}">${c.n}</div><div class="ss">${c.s}</div><div class="sbar"><div class="sbf" style="width:${c.b}%;background:${c.c}"></div></div></div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   SVG CHECK
+══════════════════════════════════════════════════════ */
+const V='<svg width="9" height="9" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ══════════════════════════════════════════════════════
+   CHAPTERS
+══════════════════════════════════════════════════════ */
+function renderChapters(){
+  document.getElementById('p-chapters').innerHTML=SUBJ.map(s=>{
+    const d=sd2(s.id),p=sp(s.id);
+    return`<div class="ss-sec"><div class="ss-hd"><div class="ss-ic" style="background:${s.dim}">${s.icon}</div><div class="ss-tw"><div class="ss-tt" style="color:${s.color}">${s.name}</div><div class="ss-mt">${s.chs.length} chapters · NCERT</div></div><div class="ss-pg" style="color:${s.color}">${d}/${s.chs.length} · ${p}%</div></div><div class="cg">${s.chs.map((ch,i)=>{const ok=!!ST[CK(s.id,i)];return`<div class="ci${ok?' done':''}" onclick="tC('${s.id}',${i})"><div class="ck" style="${ok?'background:'+s.color+';border-color:'+s.color:''}">${ok?V:''}</div><div class="cnum">Ch ${i+1}</div><div class="cn">${ch}</div></div>`;}).join('')}</div></div>`;
+  }).join('');
+}
+function tC(id,i){ST[CK(id,i)]=!ST[CK(id,i)];save();renderChapters();}
+
+/* ══════════════════════════════════════════════════════
+   XYLEM
+══════════════════════════════════════════════════════ */
+function renderXylem(){
+  document.getElementById('p-xylem').innerHTML=`<div class="xi">Each chapter = <strong style="color:var(--tx)">7 Xylem classes</strong>, each <strong style="color:var(--go)">~2 hours</strong> long (14 hrs/chapter). Weekdays: 1 class/night · Fri–Sun: 2–3 classes. Progress syncs across all your devices.</div>`+SUBJ.map(s=>{
+    let td=0,tot=s.chs.length*7;
+    s.chs.forEach((_,ci)=>{for(let x=0;x<7;x++)if(ST[XK(s.id,ci,x)])td++;});
+    return`<div class="ss-sec"><div class="ss-hd"><div class="ss-ic" style="background:${s.dim}">${s.icon}</div><div class="ss-tw"><div class="ss-tt" style="color:${s.color}">${s.name} — Xylem</div><div class="ss-mt">${s.chs.length} ch × 7 classes × 2hr = ${s.chs.length*14}hrs total</div></div><div class="ss-pg" style="color:${s.color}">${td}/${tot}</div></div><div class="xg">${s.chs.map((ch,ci)=>{let cd=0;for(let x=0;x<7;x++)if(ST[XK(s.id,ci,x)])cd++;const cp=Math.round(cd/7*100);return`<div class="xc"><div class="xct">Ch ${ci+1}. ${ch}</div><div class="xcs">${cd}/7 · ${cd*2}hr done · ${14-cd*2}hr left</div><div class="xd">${[0,1,2,3,4,5,6].map(x=>{const ok=!!ST[XK(s.id,ci,x)];return`<div class="xb${ok?' done':''}" style="${ok?'background:'+s.color+';border-color:'+s.color:''}" onclick="tX('${s.id}',${ci},${x})"><span class="xn">${x+1}</span><span class="xl">2hr</span></div>`;}).join('')}</div><div class="xpb"><div class="xpf" style="width:${cp}%;background:${s.color}"></div></div></div>`;}).join('')}</div></div>`;
+  }).join('');
+}
+function tX(s,c,x){ST[XK(s,c,x)]=!ST[XK(s,c,x)];save();renderXylem();}
+
+/* ══════════════════════════════════════════════════════
+   BIOLOGY
+══════════════════════════════════════════════════════ */
+function renderBio(){
+  const p=bp();
+  document.getElementById('p-biology').innerHTML=`<div class="bc"><div class="bct" style="color:#fb923c">🌿 Biology — One-Shot Videos</div><div class="bcs">Watch 1–2 YouTube one-shot videos per chapter. Tick once done. 16 chapters total.</div><div style="height:4px;background:var(--s3);border-radius:2px;margin-bottom:10px"><div style="height:4px;width:${p}%;background:#fb923c;border-radius:2px;transition:width .4s"></div></div><div class="bl">${BIO.map((ch,i)=>{const ok=!!ST[BK(i)];return`<div class="br${ok?' done':''}" onclick="tB(${i})"><div class="bck">${ok?V:''}</div><span style="font-size:10px;color:var(--mu);min-width:30px;font-weight:500">Ch ${i+1}</span><div class="bn">${ch}</div><a href="https://www.youtube.com/results?search_query=class+12+biology+${encodeURIComponent(ch)}+one+shot" target="_blank" class="byt" onclick="event.stopPropagation()">▶ YT</a></div>`;}).join('')}</div></div><div style="background:var(--s1);border:.5px solid var(--b1);border-radius:var(--r);padding:12px 15px;font-size:12px;color:var(--mu);line-height:1.7"><span style="color:var(--bi);font-weight:500">Tip:</span> Search "<em>[Chapter] Class 12 One Shot</em>" — best channels: Vedantu Bio, Shiksha House, LearnoHub.</div>`;
+}
+function tB(i){ST[BK(i)]=!ST[BK(i)];save();renderBio();}
+
+/* ══════════════════════════════════════════════════════
+   SCHEDULE
+══════════════════════════════════════════════════════ */
+function tM(t){if(!t)return-1;const m=t.match(/(\d+):?(\d*)\s*(am|pm)/i);if(!m)return-1;let h=parseInt(m[1]),mn=parseInt(m[2]||0),ap=m[3].toLowerCase();if(ap==='pm'&&h!==12)h+=12;if(ap==='am'&&h===12)h=0;return h*60+mn;}
+function nM(){const n=new Date();return n.getHours()*60+n.getMinutes();}
+const SCH={
+  weekday:{label:'Monday–Thursday',hrs:'~4 hrs study',note:'📌 School 5am–4pm · Gym 4–6pm · Tuition 6:30–8:15pm · Study 8:30pm → midnight · Pick up mom 12am',rot:'Mon: Physics · Tue: Chemistry · Wed: Maths · Thu: Physics or Chem',
+    slots:[
+      {t:'8:30 – 10:30pm',task:'Xylem Academy — 1 class (2hr)',dot:'#5b8af5',chip:'Xylem 2hr',cb:'rgba(91,138,245,.15)',cc:'#5b8af5',s:'8:30pm',e:'10:30pm'},
+      {t:'10:30 – 10:45pm',task:'Break — stretch, water, eyes rest',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'10:30pm',e:'10:45pm'},
+      {t:'10:45 – 11:35pm',task:'NCERT exercises + notes from Xylem',dot:'#a78bfa',chip:'Practice',cb:'rgba(167,139,250,.12)',cc:'#a78bfa',s:'10:45pm',e:'11:35pm'},
+      {t:'11:35 – 11:55pm',task:'Review — tick Xylem class, update tracker',dot:'#f5c842',chip:'Review',cb:'rgba(245,200,66,.1)',cc:'#f5c842',s:'11:35pm',e:'11:55pm'},
+      {t:'12:00am',task:'Pick up mom → home → sleep 💤',dot:'#555268',chip:'Rest',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'12:00am',e:'12:30am'},
+    ]},
+  friday:{label:'Friday',hrs:'~6 hrs study',note:'📌 No school · Wake 9am · Target 3 Xylem classes + Biology',
+    slots:[
+      {t:'9:00 – 11:00am',task:'Xylem Class 1 (2hr) — Subject A',dot:'#5b8af5',chip:'Xylem',cb:'rgba(91,138,245,.15)',cc:'#5b8af5',s:'9:00am',e:'11:00am'},
+      {t:'11:00 – 11:15am',task:'Break',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'11:00am',e:'11:15am'},
+      {t:'11:15am – 1:15pm',task:'Xylem Class 2 (2hr) — Subject B',dot:'#a78bfa',chip:'Xylem',cb:'rgba(167,139,250,.15)',cc:'#a78bfa',s:'11:15am',e:'1:15pm'},
+      {t:'1:15 – 2:00pm',task:'Lunch + rest',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'1:15pm',e:'2:00pm'},
+      {t:'2:00 – 3:30pm',task:'Biology — 1 YouTube one-shot video',dot:'#fb923c',chip:'Biology',cb:'rgba(251,146,60,.15)',cc:'#fb923c',s:'2:00pm',e:'3:30pm'},
+      {t:'3:30 – 3:45pm',task:'Break',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'3:30pm',e:'3:45pm'},
+      {t:'3:45 – 5:45pm',task:'Xylem Class 3 (2hr) — Subject C or catch-up',dot:'#34d399',chip:'Xylem',cb:'rgba(52,211,153,.12)',cc:'#34d399',s:'3:45pm',e:'5:45pm'},
+      {t:'5:45 – 6:00pm',task:'Weekly review + update tracker',dot:'#f5c842',chip:'Review',cb:'rgba(245,200,66,.1)',cc:'#f5c842',s:'5:45pm',e:'6:00pm'},
+    ]},
+  weekend:{label:'Saturday–Sunday',hrs:'~5–6 hrs + 1hr HW',note:'📌 Wake 9am · 1hr homework · Sat = Xylem focus · Sun = Biology + revision',
+    slots:[
+      {t:'9:00 – 10:00am',task:'School homework — complete assignments',dot:'#f5c842',chip:'HW',cb:'rgba(245,200,66,.1)',cc:'#f5c842',s:'9:00am',e:'10:00am'},
+      {t:'10:00 – 10:15am',task:'Break',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'10:00am',e:'10:15am'},
+      {t:'10:15am – 12:15pm',task:'Xylem Class 1 (2hr) — weakest subject',dot:'#5b8af5',chip:'Xylem',cb:'rgba(91,138,245,.15)',cc:'#5b8af5',s:'10:15am',e:'12:15pm'},
+      {t:'12:15 – 1:00pm',task:'Lunch + rest',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'12:15pm',e:'1:00pm'},
+      {t:'1:00 – 2:30pm',task:'Biology — 1–2 YouTube one-shot videos',dot:'#fb923c',chip:'Biology',cb:'rgba(251,146,60,.15)',cc:'#fb923c',s:'1:00pm',e:'2:30pm'},
+      {t:'2:30 – 2:45pm',task:'Break',dot:'#555268',chip:'Break',cb:'rgba(255,255,255,.05)',cc:'#8885a0',s:'2:30pm',e:'2:45pm'},
+      {t:'2:45 – 4:45pm',task:'Xylem Class 2 (2hr) — second subject',dot:'#a78bfa',chip:'Xylem',cb:'rgba(167,139,250,.12)',cc:'#a78bfa',s:'2:45pm',e:'4:45pm'},
+      {t:'4:45 – 5:00pm',task:'Update tracker + plan next week',dot:'#f5c842',chip:'Review',cb:'rgba(245,200,66,.1)',cc:'#f5c842',s:'4:45pm',e:'5:00pm'},
+    ]}
+};
+let AS=dt(new Date().getDay());
+function renderSchedule(){
+  const s=SCH[AS],tk=dt(new Date().getDay()),isT=AS===tk,nm=nM();
+  document.getElementById('p-schedule').innerHTML=`<div class="sw">${['weekday','friday','weekend'].map(k=>{const isTd=k===tk,isA=k===AS;return`<button class="swb${isA?' on':''}${isTd?' td':''}" onclick="setS('${k}')">${SCH[k].label}${isTd?'<span class="tp">TODAY</span>':''}</button>`;}).join('')}</div><div class="scard"><div class="shd"><span class="stt">${s.label}${isT?' <span style="font-size:11px;color:var(--go);font-weight:400">— Today</span>':''}</span><span class="shr">${s.hrs}</span></div><div class="sno">${s.note}</div>${s.slots.map(sl=>{const sM=tM(sl.s),eM=tM(sl.e),iC=isT&&sM>-1&&eM>-1&&nm>=sM&&nm<eM;return`<div class="sr2${iC?' now':''}"><div class="stm">${sl.t}</div><div class="sdt" style="background:${sl.dot}"></div><div class="stk">${sl.task}${iC?'<span class="ntag">← now</span>':''}</div><div class="schp" style="background:${sl.cb};color:${sl.cc};border:.5px solid ${sl.cc}33">${sl.chip}</div></div>`;}).join('')}</div>${s.rot?`<div style="margin-top:8px;padding:9px 13px;background:var(--s1);border:.5px solid var(--b1);border-radius:var(--rs);font-size:11px;color:var(--mu)">${s.rot}</div>`:''}`;
+}
+function setS(k){AS=k;renderSchedule();}
+
+/* ══════════════════════════════════════════════════════
+   LONG TERM
+══════════════════════════════════════════════════════ */
+const PH=[
+  {n:'1',l:'Phase 1 — Foundation',p:'Month 1–2',c:'#5b8af5',months:[
+    {l:'Month 1',b:'Start strong',rows:[{s:'Physics',c:'#5b8af5',t:'Ch 1–3: Electric Charges, Potential, Current Electricity'},{s:'Chemistry',c:'#a78bfa',t:'Ch 1–3: Solid State, Solutions, Electrochemistry'},{s:'Maths',c:'#34d399',t:'Ch 1–3: Relations, Inverse Trig, Matrices'},{s:'Biology',c:'#fb923c',t:'Ch 1–3: Reproduction, Flowering Plants, Human Repro.'}]},
+    {l:'Month 2',b:'Momentum',rows:[{s:'Physics',c:'#5b8af5',t:'Ch 4–6: Moving Charges, Magnetism, EM Induction'},{s:'Chemistry',c:'#a78bfa',t:'Ch 4–6: Chemical Kinetics, Surface Chem, Isolation'},{s:'Maths',c:'#34d399',t:'Ch 4–6: Determinants, Continuity, App. Derivatives'},{s:'Biology',c:'#fb923c',t:'Ch 4–6: Reproductive Health, Inheritance, Mol. Basis'}]},
+  ]},
+  {n:'2',l:'Phase 2 — Core Concepts',p:'Month 3–4',c:'#a78bfa',months:[
+    {l:'Month 3',b:'Heavy chapters',rows:[{s:'Physics',c:'#5b8af5',t:'Ch 7–9: AC, EM Waves, Ray Optics'},{s:'Chemistry',c:'#a78bfa',t:'Ch 7–9: p-Block, d&f Block, Coordination Compounds'},{s:'Maths',c:'#34d399',t:'Ch 7–9: Integrals, App. Integrals, Diff. Equations'},{s:'Biology',c:'#fb923c',t:'Ch 7–9: Evolution, Human Health, Food Production'}]},
+    {l:'Month 4',b:'Push through',rows:[{s:'Physics',c:'#5b8af5',t:'Ch 10–11: Wave Optics, Dual Nature'},{s:'Chemistry',c:'#a78bfa',t:'Ch 10–12: Haloalkanes, Alcohols, Aldehydes & Ketones'},{s:'Maths',c:'#34d399',t:'Ch 10–11: Vectors, 3D Geometry'},{s:'Biology',c:'#fb923c',t:'Ch 10–11: Microbes, Biotechnology Principles'}]},
+  ]},
+  {n:'3',l:'Phase 3 — Completion',p:'Month 5',c:'#34d399',months:[
+    {l:'Month 5',b:'Final push',rows:[{s:'Physics',c:'#5b8af5',t:'Ch 12–14: Atoms, Nuclei, Semiconductors'},{s:'Chemistry',c:'#a78bfa',t:'Ch 13–14: Amines, Biomolecules'},{s:'Maths',c:'#34d399',t:'Ch 12–13: Linear Programming, Probability'},{s:'Biology',c:'#fb923c',t:'Ch 12–16: Biotech, Ecology, Biodiversity, Environment'}]},
+  ]},
+  {n:'4',l:'Phase 4 — Revision & Boards',p:'Month 6',c:'#f5c842',months:[
+    {l:'Month 6',b:'Board ready',rows:[{s:'Physics',c:'#5b8af5',t:'Full revision — numericals & derivations'},{s:'Chemistry',c:'#a78bfa',t:'Mechanisms, equations, NCERT exemplar'},{s:'Maths',c:'#34d399',t:'Integration & probability past papers'},{s:'Biology',c:'#fb923c',t:'Diagrams, NCERT Q&A, 10-year papers'}]},
+  ]},
+];
+function renderLongTerm(){
+  document.getElementById('p-longterm').innerHTML=PH.map(ph=>`<div class="ph"><div class="pht"><div class="phn" style="background:${ph.c}22;color:${ph.c}">${ph.n}</div><span style="color:${ph.c}">${ph.l}</span><span style="font-size:11px;font-weight:400;color:var(--mu);margin-left:4px">${ph.p}</span></div><div class="mr">${ph.months.map(m=>`<div class="mc"><div class="mhd"><span>${m.l}</span><span style="font-size:10px;color:var(--mu);font-weight:400">${m.b}</span></div><div class="mi">${m.rows.map(r=>`<div class="mrow"><div class="mdot" style="background:${r.c}"></div><div class="msub" style="color:${r.c}">${r.s}</div><div class="mch">${r.t}</div></div>`).join('')}</div></div>`).join('')}</div></div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════════ */
+function sw(name){
+  const ns=['chapters','xylem','biology','schedule','longterm'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',ns[i]===name));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+name).classList.add('on');
+  if(name==='schedule')renderSchedule();
+}
+
+/* ══════════════════════════════════════════════════════
+   RENDER ALL + BOOT
+══════════════════════════════════════════════════════ */
+function renderAll(){renderStats();renderChapters();renderXylem();renderBio();renderSchedule();renderLongTerm();}
+
+init();
+setInterval(()=>{if(document.getElementById('p-schedule').classList.contains('on'))renderSchedule();},60000);
+</script>
+</body>
+</html>
